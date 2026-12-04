@@ -6,10 +6,10 @@ ebpf_bpftrace_version: '0.27.1'
 ebpf_bpftrace_checksums:
   aarch64: 'sha256:ad159222808d799eaa85424001535836314cf21977a71686b7b7c091b5195672'
   x86_64: 'sha256:c8d570302725bd1a3ed2f23bfa8d83dd78bde95daa98856279343052db5799c9'
-ebpf_task_version: '3.54.0'
+ebpf_task_version: '3.55.0'
 ebpf_task_architectures:
   aarch64: arm64
   x86_64: amd64
 ebpf_task_checksums:
-  aarch64: 'sha256:d7189d439d4a6058e39e1b2acd7c8b27acd4856691b408f23b242e4294e1df5b'
-  x86_64: 'sha256:680859dbb4d881a9c72d4d9a8f510825450849af8567deacd7302c01124416fb'
+  aarch64: 'sha256:6dadcfe592c04b1ac4cbb3175cf4388a61e01359ce699164a2ddf441a50d36db'
+  x86_64: 'sha256:82ed42072d958476ee5da1619366bcc6bff06cc567eb1403e83be3b03a21dd03'

@@ -2,11 +2,11 @@
 # Exact version pin: images must not drift after snapshot. GitLab publishes
 # no package repository and does not sign its RPMs, so the role installs the
 # release's own RPM and the checksums below are the only integrity check.
-gitlab_cli_version: "1.133.0"
+gitlab_cli_version: "1.135.0"
 # Release asset architecture names, keyed by ansible_architecture.
 gitlab_cli_architectures:
   aarch64: arm64
   x86_64: amd64
 gitlab_cli_checksums:
-  aarch64: "sha256:aeb79719f5d456d5847e52273d265a71265a55974db5131df5c13f2a7bb9ce55"
-  x86_64: "sha256:e75849024b96b9710964916b899b7547003d403a8430c08b4a265288311db165"
+  aarch64: "sha256:0026481df1664f10a2bbd07849650312464ba8ae49dd23814810df8277414e3e"
+  x86_64: "sha256:43f0b7d211fcfa9025f8309d62a870b3b10300b796ba8c0a57997d97a24ec975"
