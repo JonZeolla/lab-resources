@@ -1,7 +1,7 @@
 ---
 repos:
  - repo: https://github.com/astral-sh/ruff-pre-commit
-   rev: 9026c9127e153371d7a78dfcb0c45ae2046a3d10  # frozen: v0.17.6
+   rev: 8c0d7c88a4f0174c433568f3ab114db1c142aeee
    hooks:
      - id: ruff
        types_or: [ python, pyi, jupyter ]
@@ -32,12 +32,12 @@ repos:
    hooks:
      - id: actionlint-docker
  - repo: https://github.com/koalaman/shellcheck-precommit
-   rev: 99470f5e12208ff0fb17ab81c3c494f7620a1d8d  # frozen: v0.11.0
+   rev: fa7775332effdcc0cc63c567b64307237ac8f875  # frozen: v0.12.0
    hooks:
      - id: shellcheck
        args: [ -x, --source-path=SCRIPTDIR ]
  - repo: https://github.com/trufflesecurity/trufflehog
-   rev: 23255461ddf3958c4d949d89925b03eaf263d838
+   rev: 85e305900fddb2c124ffb7134556943e841b3751
    hooks:
      - id: trufflehog
        # Check the past 2 commits; it's useful to make this go further back than main when running this where main and HEAD are equal
