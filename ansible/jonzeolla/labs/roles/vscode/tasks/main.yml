@@ -137,3 +137,100 @@
     group: "{{ item }}"
     mode: "0755"
   loop: "{{ vscode_launcher_users }}"
+
+- name: Install the Claude Code extension
+  when: vscode_claude_code_extension
+  vars:
+    vscode_claude_code_platform: "{{ vscode_claude_code_extension_platforms[ansible_architecture] }}"
+    vscode_claude_code_id: "anthropic.claude-code-{{ vscode_claude_code_extension_version }}"
+    vscode_extension_homes: >-
+      {{ vscode_extension_users | map('regex_replace', '^', '/home/') | list
+         + (['/etc/skel'] if vscode_extensions_in_skel else []) }}
+  block:
+    - name: Ensure a pinned Claude Code extension build for this platform
+      ansible.builtin.assert:
+        that:
+          - ansible_architecture in vscode_claude_code_extension_platforms
+          - ansible_architecture in vscode_claude_code_extension_checksums
+          - vscode_claude_code_extension_version is match('^[0-9]+\.[0-9]+\.[0-9]+$')
+          - vscode_extension_homes | length > 0
+        fail_msg: >-
+          The Claude Code extension needs a pinned build for {{ ansible_architecture }}
+          (pinned: {{ vscode_claude_code_extension_checksums.keys() | join(', ') }})
+          and at least one of vscode_extension_users or vscode_extensions_in_skel.
+
+    - name: Download, install and test the Claude Code extension
+      become: true
+      block:
+        - name: Create a working directory for the extension install
+          ansible.builtin.tempfile:
+            state: directory
+            suffix: vscode-extensions
+          register: vscode_extension_workdir
+
+        # The Marketplace can take longer than the 10s default to start
+        # sending a VSIX.
+        - name: Download the pinned Claude Code extension
+          ansible.builtin.get_url:
+            url: "https://marketplace.visualstudio.com/_apis/public/gallery/publishers/anthropic/vsextensions/claude-code/{{ vscode_claude_code_extension_version }}/vspackage?targetPlatform={{ vscode_claude_code_platform }}"
+            dest: "{{ vscode_extension_workdir.path }}/{{ vscode_claude_code_id }}.vsix"
+            checksum: "{{ vscode_claude_code_extension_checksums[ansible_architecture] }}"
+            mode: "0644"
+            timeout: 120
+
+        # VS Code records each extension relative to its extensions folder, so
+        # the skel copy still resolves after useradd copies it to a new home.
+        - name: Install the Claude Code extension into each home
+          ansible.builtin.command:
+            argv:
+              - code
+              - --no-sandbox
+              - --user-data-dir
+              - "{{ vscode_extension_workdir.path }}/user-data"
+              - --extensions-dir
+              - "{{ item }}/.vscode/extensions"
+              - --install-extension
+              - "{{ vscode_extension_workdir.path }}/{{ vscode_claude_code_id }}.vsix"
+            creates: "{{ item }}/.vscode/extensions/{{ vscode_claude_code_id }}"
+          loop: "{{ vscode_extension_homes }}"
+          register: vscode_claude_code_installs
+
+        - name: Give each user their extensions folder
+          ansible.builtin.file:
+            path: "/home/{{ item }}/.vscode"
+            state: directory
+            owner: "{{ item }}"
+            group: "{{ item }}"
+            recurse: true
+          loop: "{{ vscode_extension_users }}"
+
+        - name: List the extensions each home has
+          ansible.builtin.command:
+            argv:
+              - code
+              - --no-sandbox
+              - --user-data-dir
+              - "{{ vscode_extension_workdir.path }}/user-data"
+              - --extensions-dir
+              - "{{ item }}/.vscode/extensions"
+              - --list-extensions
+              - --show-versions
+          loop: "{{ vscode_extension_homes }}"
+          register: vscode_installed_extensions
+          changed_when: false
+
+        - name: Test the Claude Code extension
+          ansible.builtin.assert:
+            that:
+              - ('anthropic.claude-code@' ~ vscode_claude_code_extension_version) in item.stdout_lines
+            fail_msg: "{{ item.item }} lists {{ item.stdout_lines }}, not anthropic.claude-code@{{ vscode_claude_code_extension_version }}."
+            quiet: true
+          loop: "{{ vscode_installed_extensions.results }}"
+          loop_control:
+            label: "{{ item.item }}"
+      always:
+        - name: Remove the extension working directory
+          ansible.builtin.file:
+            path: "{{ vscode_extension_workdir.path }}"
+            state: absent
+          when: vscode_extension_workdir.path is defined
