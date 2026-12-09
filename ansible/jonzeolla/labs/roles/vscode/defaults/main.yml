@@ -17,3 +17,23 @@ vscode_launcher_users: []
 # starts with the launcher too. Off by default: it touches every future user
 # on the host.
 vscode_launcher_in_skel: false
+
+# Anthropic's Claude Code extension. Off by default: not every lab teaches it.
+# Installed from a pinned Marketplace VSIX, since a gallery install takes
+# whatever is newest. The checksum is of the VSIX itself: the Marketplace
+# always serves it gzip-encoded, and the download decodes that.
+vscode_claude_code_extension: false
+vscode_claude_code_extension_version: "2.1.339"
+# Marketplace target platforms, keyed by ansible_architecture.
+vscode_claude_code_extension_platforms:
+  x86_64: linux-x64
+vscode_claude_code_extension_checksums:
+  x86_64: "sha256:58e22c7a0431ce51d621b243de7cd6d4e0b2623d9224d6f7daf21bdcbd1df3e9"
+
+# Users whose ~/.vscode/extensions get the extensions above. Each user must
+# already exist.
+vscode_extension_users: []
+
+# Also install them into /etc/skel, for accounts created after the image is
+# taken. Off by default for the same reason as the skel launcher.
+vscode_extensions_in_skel: false

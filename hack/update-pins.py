@@ -6,6 +6,7 @@ moves forward, and everything tied to it (checksums, bundled versions, engine
 floors) is recomputed for the new version before anything is written.
 """
 
+import gzip
 import hashlib
 import io
 import json
@@ -19,20 +20,31 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 ROLES = Path(__file__).resolve().parent.parent / "ansible/jonzeolla/labs/roles"
+MARKETPLACE = "https://marketplace.visualstudio.com/_apis/public/gallery"
 VERSION = re.compile(r"\d+(\.\d+)*")
 
 
-def fetch(url: str) -> bytes:
+def fetch(url: str, body: dict | None = None) -> bytes:
+    """GET `url`, or POST `body` to it as JSON; the decoded response body."""
     headers = {"User-Agent": "lab-resources-update-pins"}
     if url.startswith("https://api.github.com/") and os.environ.get("GITHUB_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['GITHUB_TOKEN']}"
-    request = urllib.request.Request(url, headers=headers)
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode()
+        headers["Content-Type"] = "application/json"
+    request = urllib.request.Request(url, data=data, headers=headers)
     with urllib.request.urlopen(request, timeout=120) as response:
-        return response.read()
+        content = response.read()
+        # Checksums are of the file itself, which is what Ansible's get_url
+        # writes after decoding; the Marketplace gzip-encodes every VSIX.
+        if response.headers.get("Content-Encoding") == "gzip":
+            return gzip.decompress(content)
+        return content
 
 
-def fetch_json(url: str) -> dict | list:
-    return json.loads(fetch(url))
+def fetch_json(url: str, body: dict | None = None) -> dict | list:
+    return json.loads(fetch(url, body))
 
 
 def sha256(url: str) -> str:
@@ -77,6 +89,51 @@ def pi_extras(version: str) -> dict[str, str]:
 
 def vscode_latest() -> str:
     return fetch_json("https://update.code.visualstudio.com/api/releases/stable")[0]
+
+
+def vscode_claude_code_extension_latest() -> str | None:
+    """The newest release published for every platform the role pins."""
+    platforms = set(
+        read_mapping(
+            ROLES / "vscode/defaults/main.yml", "vscode_claude_code_extension_platforms"
+        ).values()
+    )
+    # 0x1 versions, 0x10 their properties (pre-release is one).
+    query = {
+        "filters": [
+            {"criteria": [{"filterType": 7, "value": "anthropic.claude-code"}]}
+        ],
+        "flags": 0x11,
+    }
+    result = fetch_json(
+        f"{MARKETPLACE}/extensionquery?api-version=7.2-preview.1", query
+    )
+    published: dict[str, set[str]] = {}
+    for entry in result["results"][0]["extensions"][0]["versions"]:
+        properties = {p["key"]: p["value"] for p in entry.get("properties", [])}
+        if properties.get("Microsoft.VisualStudio.Code.PreRelease") == "true":
+            continue
+        published.setdefault(entry["version"], set()).add(entry.get("targetPlatform"))
+    complete = [
+        version
+        for version, targets in published.items()
+        if VERSION.fullmatch(version) and platforms <= targets
+    ]
+    return max(complete, key=as_tuple, default=None)
+
+
+def vscode_claude_code_extension_extras(version: str) -> dict[str, str]:
+    platforms = read_mapping(
+        ROLES / "vscode/defaults/main.yml", "vscode_claude_code_extension_platforms"
+    )
+    return per_arch_checksums(
+        "vscode",
+        "vscode_claude_code_extension_checksums",
+        lambda arch: (
+            f"{MARKETPLACE}/publishers/anthropic/vsextensions/claude-code/{version}"
+            f"/vspackage?targetPlatform={platforms[arch]}"
+        ),
+    )
 
 
 def nodejs_windows_latest() -> str:
@@ -220,6 +277,12 @@ PINS = [
     Pin("copilot", "copilot_version", npm_latest("@github/copilot")),
     Pin("pi", "pi_version", npm_latest("@earendil-works/pi-coding-agent"), pi_extras),
     Pin("vscode", "vscode_version", vscode_latest),
+    Pin(
+        "vscode",
+        "vscode_claude_code_extension_version",
+        vscode_claude_code_extension_latest,
+        vscode_claude_code_extension_extras,
+    ),
     Pin(
         "github_cli",
         "github_cli_version",

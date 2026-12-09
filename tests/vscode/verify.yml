@@ -1,0 +1,51 @@
+---
+- name: Verify the Claude Code extension on EL8
+  hosts: all
+  vars:
+    ansible_python_interpreter: /usr/libexec/platform-python
+    vscode_claude_code_extension: true
+    vscode_extension_users:
+      - learner
+    vscode_extensions_in_skel: true
+  pre_tasks:
+    - name: Create the user the image ships with
+      ansible.builtin.user:
+        name: learner
+  roles:
+    - jonzeolla.labs.vscode
+  tasks:
+    - name: Check the user owns their extensions folder
+      ansible.builtin.stat:
+        path: /home/learner/.vscode/extensions
+      register: learner_extensions
+      failed_when: learner_extensions.stat.pw_name != 'learner'
+
+    # A session account is created after the image is taken, from /etc/skel.
+    - name: Create a user after the image is taken
+      ansible.builtin.user:
+        name: latecomer
+
+    - name: List the extensions the later user starts with
+      ansible.builtin.command:
+        argv:
+          - sudo
+          - -u
+          - latecomer
+          - code
+          - --list-extensions
+          - --show-versions
+      register: latecomer_extensions
+      changed_when: false
+      failed_when: >-
+        ('anthropic.claude-code@' ~ vscode_claude_code_extension_version)
+        not in latecomer_extensions.stdout_lines
+
+    - name: Converge the extension install again
+      ansible.builtin.include_role:
+        name: jonzeolla.labs.vscode
+        tasks_from: main
+
+    - name: Ensure the extension install is idempotent
+      ansible.builtin.assert:
+        that:
+          - not vscode_claude_code_installs.changed
