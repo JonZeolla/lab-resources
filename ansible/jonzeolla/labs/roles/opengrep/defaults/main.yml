@@ -1,11 +1,11 @@
 ---
 # Exact version pin: images must not drift after snapshot. The Linux build is
 # static, so the host glibc does not matter; check that still holds before bumping.
-opengrep_version: "2.1.0"
+opengrep_version: "2.2.0"
 # Release asset architecture names, keyed by ansible_architecture.
 opengrep_architectures:
   aarch64: aarch64
   x86_64: x86
 opengrep_checksums:
-  aarch64: "sha256:3abfc87d66f208efd143a1b408d489af934cea7d9968ab1f37dca001f9886092"
-  x86_64: "sha256:d6a68a84c01a3d8ee933f60847decf1b4d0fd7791a26833b32b95922baf28974"
+  aarch64: "sha256:135a399a546e555f386dec49fd66ccd4a569245d0e304b0109974c98d97470ca"
+  x86_64: "sha256:c5c4eaa125fb86348107e90faedee4fb8dfcd69b02eede3d035a7dd798e73a74"
