@@ -2,7 +2,7 @@
 # Exact version pin: images must not drift after snapshot. The glibc builds are
 # the ones upstream's own installer picks on a glibc system, and they run on
 # EL8's glibc 2.28.
-goose_version: "1.61.1"
+goose_version: "1.64.0"
 goose_checksums:
-  aarch64: "sha256:f1ce19c3358df0b0270c844908bb08f5ca246f64692c5b95aeecbaa783dd925f"
-  x86_64: "sha256:f578c76447adf07f561201f1984318accc8f907f53e8bc07c350fe31b9c4264b"
+  aarch64: "sha256:a07eded07570c758fa02942dadbdb86a2496c9361fad800a51eeae352fe657e3"
+  x86_64: "sha256:a0a1f491f9adf74ed78ba81c0b75465aac3d7ff41dade4ff38c818336ad36b00"
